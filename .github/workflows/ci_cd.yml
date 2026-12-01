@@ -100,3 +100,20 @@ jobs:
 
       - name: Trigger Render deploy
         run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
+      - name: Deploy to root server via SSH
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.EMAZ_HOST }}
+          username: ${{ secrets.EMAZ_USER }}
+          port: ${{ secrets.EMAZ_PORT }}
+          key: ${{ secrets.EMAZ_SSH_KEY }}
+          script: |
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/event-api-nov26:latest
+            docker stop event-api-nov26 || true
+            docker rm event-api-nov26 || true
+            docker run -d \
+              --name event-api-nov26 \
+              --restart unless-stopped \
+              -p 5000:5000 \
+              ${{ secrets.DOCKERHUB_USERNAME }}/event-api-nov26:latest

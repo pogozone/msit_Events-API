@@ -101,21 +101,21 @@ jobs:
       - name: Trigger Render deploy
         run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
 
-      - name: Deploy to root server via SSH
+- name: Deploy to root server via SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.EMAZ_SSH_KEY }}
-          SERVER_HOST: ${{ secrets.EMAZ_HOST }}
-          SERVER_USER: ${{ secrets.EMAZ_USER }}
-          SERVER_PORT: ${{ secrets.EMAZ_PORT }}
+          EMAZ_SSH_KEY: ${{ secrets.EMAZ_SSH_KEY }}
+          EMAZ_HOST: ${{ secrets.EMAZ_HOST }}
+          EMAZ_USER: ${{ secrets.EMAZ_USER }}
+          EMAZ_PORT: ${{ secrets.EMAZ_PORT }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$EMAZ_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           trap 'rm -f ~/.ssh/deploy_key' EXIT
-          
+
           ssh -i ~/.ssh/deploy_key \
             -p "${EMAZ_PORT:-22}" \
             -o StrictHostKeyChecking=accept-new \

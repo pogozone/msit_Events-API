@@ -127,6 +127,6 @@ jobs:
             docker run -d \
               --name event-api-nov26 \
               --restart unless-stopped \
-              -p 127.0.0.1:8000:8000 \
+              -p 127.0.0.1:8000:5000 \
               ${DOCKERHUB_USERNAME}/event-api-nov26:latest
           EOF

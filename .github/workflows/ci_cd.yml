@@ -102,18 +102,31 @@ jobs:
         run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
 
       - name: Deploy to root server via SSH
-        uses: appleboy/ssh-action@v1.1.0
-        with:
-          host: ${{ secrets.EMAZ_HOST }}
-          username: ${{ secrets.EMAZ_USER }}
-          port: ${{ secrets.EMAZ_PORT }}
-          key: ${{ secrets.EMAZ_SSH_KEY }}
-          script: |
-            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/event-api-nov26:latest
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EMAZ_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.EMAZ_HOST }}
+          SERVER_USER: ${{ secrets.EMAZ_USER }}
+          SERVER_PORT: ${{ secrets.EMAZ_PORT }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          
+          ssh -i ~/.ssh/deploy_key \
+            -p "${EMAZ_PORT:-22}" \
+            -o StrictHostKeyChecking=accept-new \
+            "${EMAZ_USER}@${EMAZ_HOST}" << EOF
+            set -e
+            docker pull ${DOCKERHUB_USERNAME}/event-api-nov26:latest
             docker stop event-api-nov26 || true
             docker rm event-api-nov26 || true
             docker run -d \
               --name event-api-nov26 \
               --restart unless-stopped \
-              -p 5000:5000 \
-              ${{ secrets.DOCKERHUB_USERNAME }}/event-api-nov26:latest
+              -p 127.0.0.1:8000:8000 \
+              ${DOCKERHUB_USERNAME}/event-api-nov26:latest
+          EOF

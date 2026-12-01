@@ -101,7 +101,7 @@ jobs:
       - name: Trigger Render deploy
         run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
 
-- name: Deploy to root server via SSH
+      - name: Deploy to root server via SSH
         env:
           EMAZ_SSH_KEY: ${{ secrets.EMAZ_SSH_KEY }}
           EMAZ_HOST: ${{ secrets.EMAZ_HOST }}

@@ -100,3 +100,33 @@ jobs:
 
       - name: Trigger Render deploy
         run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
+      - name: Deploy to root server via SSH
+        env:
+          EMAZ_SSH_KEY: ${{ secrets.EMAZ_SSH_KEY }}
+          EMAZ_HOST: ${{ secrets.EMAZ_HOST }}
+          EMAZ_USER: ${{ secrets.EMAZ_USER }}
+          EMAZ_PORT: ${{ secrets.EMAZ_PORT }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$EMAZ_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+
+          ssh -i ~/.ssh/deploy_key \
+            -p "${EMAZ_PORT:-22}" \
+            -o StrictHostKeyChecking=accept-new \
+            "${EMAZ_USER}@${EMAZ_HOST}" << EOF
+            set -e
+            docker pull ${DOCKERHUB_USERNAME}/event-api-nov26:latest
+            docker stop event-api-nov26 || true
+            docker rm event-api-nov26 || true
+            docker run -d \
+              --name event-api-nov26 \
+              --restart unless-stopped \
+              -p 127.0.0.1:8000:5000 \
+              ${DOCKERHUB_USERNAME}/event-api-nov26:latest
+          EOF
